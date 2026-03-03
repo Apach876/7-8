@@ -4,12 +4,19 @@ const bcrypt = required("bcrypt");
 const app = express();
 app.use(express.json());
 
-app.post("/api/auth/register", async (req, res) => {
-    const {username, password} = req.body;
+const PORT = 3000;
 
-    if (!username || !password) {
+const users = [];
+
+const products = [];
+
+
+app.post("/api/auth/register", async (req, res) => {
+    const { email, password, first_name, last_name } = req.body;
+
+    if (!email || !password || !first_name || !last_name) {
         return res.status(400).json({
-            error: "Username and password are required",
+            error: "Need all required fields",
         })
     }
 
@@ -17,8 +24,10 @@ app.post("/api/auth/register", async (req, res) => {
 
     const user = {
         id: String(users.length+1),
-        username,
-        password,
+        email: email,
+        passwordHash: passwordHash,
+        first_name: first_name,
+        last_name: last_name,
     }
 
     users.push(user);
@@ -30,15 +39,15 @@ app.post("/api/auth/register", async (req, res) => {
 });
 
 app.post("/api/auth/login", async (req, res) => {
-    const {username, password} = req.body;
+    const {email, password, first_name, last_name} = req.body;
 
-    if (!username || !password) {
+    if (!email || !password) {
         return res.status(400).json({
-            error: "Username and password are required",
+            error: "Email and password are required",
         })
     }
 
-    const user = findUserOr404(username, res);
+    const user = findUserOr404(email, res);
     if (!user) return;
     isAuthentethicated = await verifyPassword(password,
         user.hashedPassword);
@@ -52,13 +61,29 @@ app.post("/api/auth/login", async (req, res) => {
     }
 });
 
+app.post("/api/products", async (req, res) => {
+    const {title, category, description, price} = req.body;
+    if (!title || !category || !description || !price ) {
+        return res.status(400).json({ error : "Need all required fields"})
+    }
+
+    const product = {
+        id: String(products.length+1),
+        title: title,
+        category: category,
+        description: description,
+        price: price,
+    }
+
+    products.push(product);
+
+    res.status(201).json({
+        id: product.id,
+        title: product.title,
+    })
+})
 
 
-const PORT = 3000;
-
-const users = [];
-
-const products = [];
 
 app.listen(PORT, () => {
     console.log(`Server started on port ${PORT}`);
